@@ -12,15 +12,13 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    - name: Setup Android SDK
-      uses: android-actions/setup-android@v3
-
-    # 【新增】强制指定云端使用 8.2.1 版本的 Gradle
+    # 强制使用正确的 Gradle 版本
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v3
       with:
         gradle-version: 8.2.1
 
+    # 直接编译，不需要下载多余的SDK
     - name: Build with Gradle
       run: gradle assembleDebug
 
