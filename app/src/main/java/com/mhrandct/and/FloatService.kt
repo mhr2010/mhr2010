@@ -22,7 +22,6 @@ class FloatService : Service() {
     private val CHANNEL_ID = "float_channel_id"
     private lateinit var params: WindowManager.LayoutParams
     private var isExpanded = false
-    private var currentMenuIndex = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -41,9 +40,9 @@ class FloatService : Service() {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         rootContainer = FrameLayout(this)
         params = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)
+            WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)
         } else {
-            WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_SYSTEM_ALERT, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)
+            WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_SYSTEM_ALERT, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)
         }.apply { gravity = Gravity.TOP or Gravity.START; x = 100; y = 300 }
         windowManager?.addView(rootContainer, params)
         renderCollapsedView()
@@ -67,7 +66,7 @@ class FloatService : Service() {
 
     private fun renderCollapsedView() {
         rootContainer?.removeAllViews()
-        params.width = WindowManager.LayoutParams.WRAP_CONTENT; params.height = WindowManager.LayoutParams.WRAP_CONTENT
+        params.width = -2; params.height = -2
         windowManager?.updateViewLayout(rootContainer, params)
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; setPadding(30, 15, 30, 15)
@@ -90,13 +89,18 @@ class FloatService : Service() {
         wrapper.addView(SnowView(this))
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20,20,20,20) }
-        main.addView(TextView(this).apply { text = " 点我隐藏 "; setTextColor(Color.WHITE); setPadding(40,15,40,15); background = GradientDrawable().apply { setColor(Color.parseColor("#33FFFFFF")); cornerRadius = 50f }; setOnClickListener { renderCollapsedView() } })
+        main.addView(TextView(this).apply { 
+            text = " 点我隐藏 "; setTextColor(Color.WHITE); setPadding(40,15,40,15)
+            background = GradientDrawable().apply { setColor(Color.parseColor("#33FFFFFF")); cornerRadius = 50f }
+            setOnClickListener { renderCollapsedView() } 
+        })
         
         val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, 0, 1f) }
         val content = ScrollView(this).apply { layoutParams = LinearLayout.LayoutParams(0, -1, 1f) }
         
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = GradientDrawable().apply { setColor(Color.parseColor("#1AFFFFFF")); cornerRadius = 30f }; setPadding(30,30,30,30) }
         
+        // 渐变图（代替本地图片）
         val imageBox = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(-1, 400).apply { bottomMargin = 30 }
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#4A90E2"), Color.parseColor("#50E3C2"))).apply { cornerRadius = 30f }
