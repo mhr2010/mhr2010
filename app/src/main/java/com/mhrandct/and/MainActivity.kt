@@ -29,38 +29,23 @@ import androidx.compose.ui.unit.sp
 import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
-
-    private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
-        if (grantResult == PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "Shizuku 授权成功！", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "拒绝授权将无法注入", Toast.LENGTH_SHORT).show()
-        }
+    private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
+        if (grantResult == PackageManager.PERMISSION_GRANTED) Toast.makeText(this, "Shizuku 授权成功！", Toast.LENGTH_SHORT).show()
     }
-
     private fun requestShizuku() {
         try {
             if (Shizuku.isPreV11()) return
-            if (Shizuku.pingBinder()) {
-                if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-                    Shizuku.requestPermission(0)
-                }
-            } else {
-                Toast.makeText(this, "请先启动 Shizuku App", Toast.LENGTH_SHORT).show()
+            if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                Shizuku.requestPermission(0)
             }
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) {}
     }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
         try {
             Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
             requestShizuku()
-        } catch (e: Throwable) {
-            Toast.makeText(this, "Shizuku 初始化失败，请确保已安装并启动 Shizuku", Toast.LENGTH_LONG).show()
-        }
-
+        } catch (e: Throwable) {}
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, surface = Color(0xFF1E1E1E), primary = Color(0xFF00FF00))) {
                 Column(
@@ -92,33 +77,17 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
     private fun checkPermissionAndStart() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (!Settings.canDrawOverlays(this)) {
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                return
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
-                return
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
+            return
         }
-        startFloatService()
-    }
-
-    private fun startFloatService() {
         val intent = Intent(this, FloatService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
         Toast.makeText(this, "悬浮窗已启动", Toast.LENGTH_SHORT).show()
-    }
-    
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 100 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            checkPermissionAndStart()
-        }
     }
 }
