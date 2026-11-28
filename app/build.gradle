@@ -23,7 +23,9 @@ android {
     }
     kotlinOptions { jvmTarget = '17' }
     buildFeatures { compose true }
-    composeOptions { kotlinCompilerExtensionVersion '1.4.7' }
+    
+    // 【致命错误已修复：这里改成了 1.4.3】
+    composeOptions { kotlinCompilerExtensionVersion '1.4.3' }
 }
 
 dependencies {
