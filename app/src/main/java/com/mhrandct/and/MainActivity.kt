@@ -13,21 +13,14 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
-import android.widget.Button
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
-import android.widget.Toast
+import android.widget.*
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -46,12 +39,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import rikka.shizuku.Shizuku
 import java.io.File
 import kotlin.random.Random
 
 // ==========================================
-// 主页 Activity
+// 1. 主页 Activity (KSU 风格黑绿配色)
 // ==========================================
 class MainActivity : ComponentActivity() {
     private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
@@ -69,6 +63,8 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
         try {
             Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
             requestShizuku()
@@ -77,12 +73,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, surface = Color(0xFF1E1E1E), primary = Color(0xFF00FF00))) {
                 Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                    modifier = Modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState()).padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Spacer(modifier = Modifier.height(40.dp))
+                    Spacer(modifier = Modifier.height(60.dp))
                     Text("孟浩然注入", fontSize = 36.sp, fontWeight = FontWeight.Light, color = Color.White)
                     Spacer(modifier = Modifier.height(40.dp))
+                    
                     Box(
                         modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF0F2E1A))
                     ) {
@@ -91,10 +88,11 @@ class MainActivity : ComponentActivity() {
                                 Text("工作中 <LKM>", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                 Text("版本: ${Build.VERSION.RELEASE}", fontSize = 14.sp, color = Color.LightGray)
                             }
-                            Text("✔️", fontSize = 150.sp, modifier = Modifier.align(Alignment.BottomEnd).offset(x = 30.dp, y = 30.dp), color = Color(0xFF00FF00))
+                            Text("✔️", fontSize = 150.sp, modifier = Modifier.align(Alignment.BottomEnd).offset(x = 20.dp, y = 30.dp), color = Color(0xFF00FF00))
                         }
                     }
                     Spacer(modifier = Modifier.height(20.dp))
+                    
                     Box(
                         modifier = Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1E1E1E)).clickable { checkAndStart() },
                         contentAlignment = Alignment.Center
@@ -122,13 +120,16 @@ class MainActivity : ComponentActivity() {
 }
 
 // ==========================================
-// 悬浮窗 Service
+// 2. 悬浮窗 Service (左侧滑动菜单 + 右侧防录屏 + 雪花特效)
 // ==========================================
 class FloatService : Service() {
     private var windowManager: WindowManager? = null
     private var rootContainer: FrameLayout? = null
     private val CHANNEL_ID = "float_channel_id"
     private lateinit var params: WindowManager.LayoutParams
+    private var isSecure = false
+    private var currentMenuIndex = 0
+    private var isExpanded = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -155,6 +156,12 @@ class FloatService : Service() {
         renderCollapsedView()
     }
 
+    private fun updateSecureFlag() {
+        if (isSecure) params.flags = params.flags or WindowManager.LayoutParams.FLAG_SECURE
+        else params.flags = params.flags and WindowManager.LayoutParams.FLAG_SECURE.inv()
+        rootContainer?.let { windowManager?.updateViewLayout(it, params) }
+    }
+
     private fun injectFileWithShizuku() {
         if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             Toast.makeText(this, "Shizuku 未授权", Toast.LENGTH_SHORT).show()
@@ -177,6 +184,25 @@ class FloatService : Service() {
         }
     }
 
+    private fun createRadioIndicator(isChecked: Boolean): FrameLayout {
+        val frame = FrameLayout(this)
+        val size = 50 
+        frame.layoutParams = LinearLayout.LayoutParams(size, size)
+        val outer = View(this).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(2, android.graphics.Color.parseColor("#999999")); setColor(android.graphics.Color.TRANSPARENT) }
+        }
+        val inner = View(this).apply {
+            val innerSize = (size * 2 / 3).toInt()
+            layoutParams = FrameLayout.LayoutParams(innerSize, innerSize, Gravity.CENTER)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(android.graphics.Color.parseColor("#4CAF50")) }
+            visibility = if (isChecked) View.VISIBLE else View.INVISIBLE
+        }
+        frame.addView(outer)
+        frame.addView(inner)
+        return frame
+    }
+
     private fun renderCollapsedView() {
         rootContainer?.removeAllViews()
         params.width = -2; params.height = -2
@@ -194,12 +220,13 @@ class FloatService : Service() {
     private fun renderExpandedView() {
         rootContainer?.removeAllViews()
         params.width = 1000; params.height = 1200; windowManager?.updateViewLayout(rootContainer, params)
+        
         val wrapper = FrameLayout(this).apply {
             background = GradientDrawable().apply { setColor(android.graphics.Color.parseColor("#E6222222")); cornerRadius = 40f }
             clipToOutline = true
             outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) { o.setRoundRect(0, 0, v.width, v.height, 40f) } }
         }
-        wrapper.addView(SnowView(this))
+        wrapper.addView(SnowView(this)) // 雪花特效
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20,20,20,20) }
         main.addView(TextView(this).apply { 
@@ -209,22 +236,82 @@ class FloatService : Service() {
         })
         
         val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, 0, 1f) }
-        val content = ScrollView(this).apply { layoutParams = LinearLayout.LayoutParams(0, -1, 1f) }
+        val contentContainer = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(0, -1, 1f) }
         
-        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = GradientDrawable().apply { setColor(android.graphics.Color.parseColor("#1AFFFFFF")); cornerRadius = 30f }; setPadding(30,30,30,30) }
+        // 右侧页面
+        val pageHome = ScrollView(this).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = GradientDrawable().apply { setColor(android.graphics.Color.parseColor("#1AFFFFFF")); cornerRadius = 30f }; setPadding(30,30,30,30) }
         
+        // 那个渐变色的图片框
         val imageBox = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(-1, 400).apply { bottomMargin = 30 }
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(android.graphics.Color.parseColor("#4A90E2"), android.graphics.Color.parseColor("#50E3C2"))).apply { cornerRadius = 30f }
         }
-        page.addView(imageBox)
+        content.addView(imageBox)
+        content.addView(TextView(this).apply { text = "条条大路通罗马\n有的人出生就在罗马"; setTextColor(android.graphics.Color.YELLOW); textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 20, 0, 40) })
+        content.addView(Button(this).apply { text = "🚀 测试 Shizuku 注入"; setOnClickListener { injectFileWithShizuku() } })
         
-        page.addView(TextView(this).apply { text = "条条大路通罗马\n有的人出生就在罗马"; setTextColor(android.graphics.Color.YELLOW); textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 20, 0, 40) })
-        page.addView(Button(this).apply { text = "🚀 测试 Shizuku 注入"; setOnClickListener { injectFileWithShizuku() } })
+        // 防录屏
+        content.addView(TextView(this).apply { text = "防录屏设置"; setTextColor(android.graphics.Color.GRAY); textSize = 12f; setPadding(0, 40, 0, 20) })
+        val rowSecureOn = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 20 }
+            setPadding(30, 20, 30, 20)
+            background = GradientDrawable().apply { setColor(android.graphics.Color.parseColor("#44FFFFFF")); cornerRadius = 20f }
+            setOnClickListener { isSecure = true; updateSecureFlag(); Toast.makeText(this@FloatService, "已开启", Toast.LENGTH_SHORT).show() }
+        }
+        rowSecureOn.addView(TextView(this).apply { text = "防录屏 [开启]"; textSize = 14f; setTextColor(android.graphics.Color.WHITE); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        rowSecureOn.addView(createRadioIndicator(isSecure))
+        content.addView(rowSecureOn)
+
+        val rowSecureOff = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 20 }
+            setPadding(30, 20, 30, 20)
+            background = GradientDrawable().apply { setColor(android.graphics.Color.parseColor("#44FFFFFF")); cornerRadius = 20f }
+            setOnClickListener { isSecure = false; updateSecureFlag(); Toast.makeText(this@FloatService, "已关闭", Toast.LENGTH_SHORT).show() }
+        }
+        rowSecureOff.addView(TextView(this).apply { text = "防录屏 [关闭]"; textSize = 14f; setTextColor(android.graphics.Color.WHITE); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        rowSecureOff.addView(createRadioIndicator(!isSecure))
+        content.addView(rowSecureOff)
+
+        pageHome.addView(content)
+        contentContainer.addView(pageHome)
+
+        // 左侧丝滑滑动菜单
+        val leftMenuWrapper = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(180, LinearLayout.LayoutParams.WRAP_CONTENT).apply { rightMargin = 20 } }
+        val itemHeight = 120; val itemMargin = 20; val itemStep = itemHeight + itemMargin
+        val sliderIndicator = View(this).apply {
+            layoutParams = FrameLayout.LayoutParams(180, itemHeight)
+            background = GradientDrawable().apply { setColor(android.graphics.Color.parseColor("#2196F3")); cornerRadius = 20f }
+            translationY = (currentMenuIndex * itemStep).toFloat()
+        }
+        leftMenuWrapper.addView(sliderIndicator)
+
+        val menuTextLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT) }
+        val menuNames = listOf("首页", "菜单3", "菜单4", "菜单5")
+        val menuViews = mutableListOf<TextView>()
+
+        menuNames.forEachIndexed { index, name ->
+            val menuTv = TextView(this).apply {
+                text = name; textSize = 16f; gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(180, itemHeight).apply { bottomMargin = itemMargin }
+                setTextColor(if (index == currentMenuIndex) android.graphics.Color.WHITE else android.graphics.Color.GRAY)
+                setOnClickListener {
+                    if (currentMenuIndex == index) return@setOnClickListener
+                    menuViews[currentMenuIndex].setTextColor(android.graphics.Color.GRAY)
+                    setTextColor(android.graphics.Color.WHITE)
+                    sliderIndicator.animate().translationY((index * itemStep).toFloat()).setDuration(250).start()
+                    currentMenuIndex = index
+                }
+            }
+            menuViews.add(menuTv)
+            menuTextLayout.addView(menuTv)
+        }
+        leftMenuWrapper.addView(menuTextLayout)
         
-        content.addView(page)
-        body.addView(TextView(this).apply { text = "首页\n菜单"; setTextColor(android.graphics.Color.WHITE); setPadding(20,20,20,20) })
-        body.addView(content)
+        body.addView(leftMenuWrapper)
+        body.addView(contentContainer)
         main.addView(body)
         wrapper.addView(main)
         rootContainer?.addView(wrapper)
@@ -245,7 +332,7 @@ class FloatService : Service() {
 }
 
 // ==========================================
-// 雪花特效 View
+// 3. 雪花特效 View
 // ==========================================
 class SnowView(context: Context) : View(context) {
     private val flakes = mutableListOf<Triple<Float, Float, Float>>()
