@@ -205,7 +205,6 @@ class FloatService : Service() {
         body.addView(contentContainer)
         main.addView(body)
 
-        // 退出按钮
         val bottomBtn = Button(this).apply {
             text = "退出注入"
             setTextColor(android.graphics.Color.WHITE)
