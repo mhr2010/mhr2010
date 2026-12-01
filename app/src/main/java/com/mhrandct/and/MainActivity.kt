@@ -13,8 +13,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,7 +42,9 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     fun MainAppLayout() {
-        var selectedTab by remember { mutableIntStateOf(0) }
+        // 修复：换回老版本支持的 mutableStateOf
+        var selectedTab by remember { mutableStateOf(0) }
+
         Scaffold(
             containerColor = Color.Black,
             bottomBar = {
@@ -82,7 +82,6 @@ class MainActivity : ComponentActivity() {
             }
             Spacer(modifier = Modifier.height(24.dp))
             
-            // 图 3 的三块卡片排版
             Row(modifier = Modifier.fillMaxWidth().height(170.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(modifier = Modifier.weight(1.1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(Color(0xFF0F2E1A))) {
                     Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
@@ -115,7 +114,6 @@ class MainActivity : ComponentActivity() {
             }
             Spacer(modifier = Modifier.height(16.dp))
             
-            // 设备信息大卡片
             Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF1E1E1E)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 InfoRow("管理器版本", "v1.0.0 (CodeAssist)")
                 InfoRow("内核版本", System.getProperty("os.version") ?: "Unknown")
