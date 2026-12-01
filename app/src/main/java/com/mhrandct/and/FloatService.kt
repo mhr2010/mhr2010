@@ -48,7 +48,7 @@ class FloatService : Service() {
             WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)
         } else {
             WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_SYSTEM_ALERT, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)
-        }.apply { gravity = Gravity.TOP or Gravity.START; x = 100; y = 300 }
+        }.apply { gravity = Gravity.TOP or Gravity.START; x = 100; y = 500 }
         windowManager?.addView(rootContainer, params)
         renderCollapsedView()
     }
@@ -205,6 +205,7 @@ class FloatService : Service() {
         body.addView(contentContainer)
         main.addView(body)
 
+        // 退出按钮
         val bottomBtn = Button(this).apply {
             text = "退出注入"
             setTextColor(android.graphics.Color.WHITE)
